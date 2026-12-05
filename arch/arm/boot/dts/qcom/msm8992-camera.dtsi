@@ -93,7 +93,7 @@
 		qcom,clock-rates = <0 0 266670000 0 200000000 0 0>;
 	};
 
-	qcom,csid@fda08000  {
+	csid0: qcom,csid@fda08000  {
 		cell-index = <0>;
 		compatible = "qcom,csid-v3.1", "qcom,csid";
 		reg = <0xfda08000 0x400>;
@@ -118,7 +118,7 @@
 		qcom,clock-rates = <0 0 266670000 0 0 0 0 0>;
 	};
 
-	qcom,csid@fda08400 {
+	csid1: qcom,csid@fda08400 {
 		cell-index = <1>;
 		compatible = "qcom,csid-v3.1", "qcom,csid";
 		reg = <0xfda08400 0x400>;
@@ -143,7 +143,7 @@
 		qcom,clock-rates = <0 0 266670000 0 0 0 0 0>;
 	};
 
-	qcom,csid@fda08800 {
+	csid2: qcom,csid@fda08800 {
 		cell-index = <2>;
 		compatible = "qcom,csid-v3.1", "qcom,csid";
 		reg = <0xfda08800 0x400>;
@@ -168,7 +168,7 @@
 		qcom,clock-rates = <0 0 266670000 0 0 0 0 0>;
 	};
 
-	qcom,csid@fda08c00 {
+	csid3: qcom,csid@fda08c00 {
 		cell-index = <3>;
 		compatible = "qcom,csid-v3.1", "qcom,csid";
 		reg = <0xfda08C00 0x100>;
