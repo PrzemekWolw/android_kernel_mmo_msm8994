@@ -1,8 +1,10 @@
-# Cityman Android RIL bring-up
+# Talkman Android RIL bring-up
 
 This directory preserves the Android userspace fixes together with their kernel
-base. It is not built or installed by the kernel Makefile. The reference platform
-is Lumia 950 XL, LineageOS 18.1, existing Qualcomm vendor libraries and qmuxd.
+base. It is not built or installed by the kernel Makefile; the talkman device
+tree builds it. The helpers come from the Lumia 950 XL bring-up (LineageOS 18.1,
+existing Qualcomm vendor libraries and qmuxd, measured on the XL); on the
+Lumia 950 they are untested. The measurements below are from the XL.
 No vendor binaries, firmware, private logs, SIM identifiers or PINs belong here.
 See `Documentation/arm64/cityman-ril.txt` for the measured coexistence fix.
 For ADSP firmware identity, reproducible extraction and outgoing-call results,
@@ -13,8 +15,11 @@ to connect, but microphone and received audio remain broken.
 
 - DPM opens DATA5_CNTL when the Qualcomm data services select the msm8994 profile.
   The ROM's global msm8992 platform property selects the wrong data path.
-- Scope `LD_PRELOAD=/vendor/lib64/libcityman_ds_target.so` to **qmuxd, netmgrd
-  and ril-daemon**. The shim changes only their `property_get("ro.board.platform")`
+  This was measured on the 950 XL (MSM8994, soc_id 207) only; on the 950
+  (MSM8992, soc_id 251) the shim passes msm8992 through and the data path is
+  untested.
+- Scope `LD_PRELOAD=/vendor/lib64/libtalkman_ds_target.so` to **qmuxd, netmgrd
+  and ril-daemon**. On MSM8994 the shim changes only their `property_get("ro.board.platform")`
   result. Keep the global property unchanged: current graphics modules need it.
 - The native helper activates the single primary USIM with UIM 0x0038, waits for
   PIN entry through Android, and sends Subscription OK (0x0040) only after PIN
@@ -30,17 +35,17 @@ to connect, but microphone and received audio remain broken.
 For the local Android 11 diagnostic build:
 
 ```sh
-ANDROID_NDK_HOME=/path/to/android-ndk-r27c bash tools/cityman-ril/build.sh
+ANDROID_NDK_HOME=/path/to/android-ndk-r27c bash tools/talkman-ril/build.sh
 ```
 
 `Android.mk` is an explicit device-tree integration option (not yet checked by
-a full ROM build). Include it and add `libcityman_ds_target` and
-`cityman-uim-bootstrap` to PRODUCT_PACKAGES. The library goes in vendor/lib64,
+a full ROM build). Include it and add `libtalkman_ds_target` and
+`talkman-uim-bootstrap` to PRODUCT_PACKAGES. The library goes in vendor/lib64,
 the helper in vendor/bin and its init file in vendor/etc/init. Add this service
 option to each of qmuxd, netmgrd and ril-daemon in the device's init sources:
 
 ```rc
-    setenv LD_PRELOAD /vendor/lib64/libcityman_ds_target.so
+    setenv LD_PRELOAD /vendor/lib64/libtalkman_ds_target.so
 ```
 
 ## RIL startup / late PIN
@@ -50,18 +55,18 @@ the LG VSS NV service, then logging that the service is absent and returning -1.
 The existing QCRIL calls its exported `qcci_qmi_vs_nv_init` through a PLT entry.
 This is separate from standard UIM, NAS, DMS, WDS and modem NV storage.
 
-`libcityman_ril_init.so` interposes only that initializer. With SoC ID 207 and
-the exact boot property `ro.boot.dtb_idx=1`, it returns the same -1 immediately;
-other/unknown identities forward to the original initializer. It does not
+`libtalkman_ril_init.so` interposes only that initializer. With
+`ro.boot.hardware=talkman` it returns the same -1 immediately; other
+identities forward to the original initializer. It does not
 pretend that LG NV initialized successfully, patch vendor binaries, send QMI,
 or read/write SIM credentials or NV. Boot properties avoid relying on root-only
 `/proc/cmdline` from rild's radio UID.
 
-For this Cityman vendor stack, add `libcityman_ril_init` to PRODUCT_PACKAGES
+For this Talkman vendor stack, add `libtalkman_ril_init` to PRODUCT_PACKAGES
 and use this rild-only init option (keep the existing data profile shim):
 
 ```rc
-    setenv LD_PRELOAD /vendor/lib64/libcityman_ril_init.so:/vendor/lib64/libcityman_ds_target.so
+    setenv LD_PRELOAD /vendor/lib64/libtalkman_ril_init.so:/vendor/lib64/libtalkman_ds_target.so
 ```
 
 Do not add the NV initializer shim to qmuxd, netmgrd or a global preload. It is
@@ -73,25 +78,24 @@ startup, so an exact before/after UI latency is not established. Restore the
 original rild init option and reboot to roll back; the vendor NV library itself
 remains untouched.
 
-`python3 tools/cityman-ril/test-ril-init.py` performs eight host ELF interposition
+`python3 tools/talkman-ril/test-ril-init.py` performs four host ELF interposition
 checks using fake vendor exports and boot-property fixtures, including forwarding
-on unknown/non-Cityman identities and leaving the vendor path unchanged without
+on unknown/non-Talkman identities and leaving the vendor path unchanged without
 preload. NDK r27c builds with `-Wall -Wextra -Werror` also pass. Neither is a
 substitute for measuring Android boot and verifying LTE/Wi-Fi afterward.
 
 ## UIM and radio helper
 
-The helper is Cityman-gated and does not enter a PIN. Its `--observe-only` option
+The helper is Talkman-gated and does not enter a PIN. Its `--observe-only` option
 does not activate/publish the SIM. Without options it exits at READY. The init
 service uses `--activate-radio`: it stays alive, enables the primary NAS
 subscription once per SIM-ready/radio-online transition, and retains its NAS/DMS
 clients. It only queries DMS power state; it never forces DMS online or disables
 Android airplane mode. The active-subscription mask preserves any existing bits.
 The disabled init service starts when qmuxd runs and restarts after an exit.
-An invalid command-line option is rejected. The fallback device check requires
-SoC 207, the exact boot token `androidboot.dtb_idx=1`, and the scoped shim.
+An invalid command-line option is rejected.
 Support for multiple applications/cards and hotplug is not established. Recovery
-after sustained modem failures needs further validation. Do not enable on Talkman.
+after sustained modem failures needs further validation.
 
 ## IMS profile helper (VoLTE groundwork)
 
@@ -103,7 +107,7 @@ with another IP type: `qcril_data_apn_based_profile_look_up_using_qdp failed`,
 reaches the network. Asking for IPv4 instead reaches the network, but Iliad
 answers ESM cause #51 (IPv6 only).
 
-`cityman-ims-profile` (one-shot, started with qmuxd, user `radio`) sets every
+`talkman-ims-profile` (one-shot, started with qmuxd, user `radio`) sets every
 3GPP profile whose APN is `ims` to IPv4v6 and writes only when the type
 differs. Measured on 2026-11-07 (Android 16, build 75, Iliad): with the profile
 in IPv6 or IPv4v6, the IMS PDN comes up on `rmnet_data1` with an IPv6 address
@@ -132,7 +136,7 @@ The SSR clears the active mask, invalidates QMI clients and reinitializes the
 SIM; it must not be misdiagnosed as a wrong PIN or merely a RIL mask override.
 CNSS's modem-status notification causes WLAN firmware to enable its WCI-2 UART.
 Suppressing the notification in DT did not fix it. Explicitly sending the OFF
-coexistence state to WLAN firmware on Cityman did: the #39 RAM test maintained
+coexistence state to WLAN firmware on the XL did: the #39 RAM test maintained
 Iliad LTE and Wi-Fi simultaneously, mobile-interface HTTPS returned HTTP 200,
 Wi-Fi ping passed 3/3, and no modem SSR appeared. Both cnd and cnss-daemon were
 running. The actual modem remains on and its SSR tracking is unchanged. The
@@ -189,9 +193,9 @@ original qmuxd/netmgrd/ril-daemon init files and remove the helper init file to
 disable userspace integration. Do not erase or restore modemst/fsg/fsc partitions
 as a transport or registration workaround.
 
-## Revision of 2026-10-26 (branch test/cityman-ril-improve, not yet built)
+## Revision of 2026-10-26 (branch test/talkman-ril-improve, not yet built)
 
-- `cityman-uim-bootstrap.c` rewritten for review: named QMI message IDs, TLV
+- `talkman-uim-bootstrap.c` rewritten for review: named QMI message IDs, TLV
   offsets and states, kernel style.
 - The card status parser walks every slot and application and picks the USIM
   the primary GW index names, or the first USIM on a present card. Multi-app
@@ -205,9 +209,8 @@ as a transport or registration workaround.
   500 ms, and every 250 ms in the other transitional states. A failing DMS/NAS request reopens those
   clients instead of exiting.
 - The helper runs as `radio` instead of root. All helpers share
-  `cityman-detect.h`: `ro.boot.hardware=cityman`, or soc_id 207 with
-  `ro.boot.dtb_idx=1`.
-- `libcityman_ds_target` also answers `__system_property_get()`;
+  `talkman-detect.h`: `ro.boot.hardware=talkman`.
+- `libtalkman_ds_target` also answers `__system_property_get()`;
   `__system_property_read_callback()` readers remain uncovered.
 - Host tests: `test-ril-init.py` (10 checks) and `test-uim-parse.py` (9 parser
   checks).

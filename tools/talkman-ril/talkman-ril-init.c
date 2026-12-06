@@ -3,19 +3,19 @@
 #include <android/log.h>
 #include <dlfcn.h>
 
-#include "cityman-detect.h"
+#include "talkman-detect.h"
 
 int qcci_qmi_vs_nv_init(void)
 {
 	typedef int (*init_fn)(void);
 	init_fn original;
 
-	if (is_cityman()) {
+	if (is_talkman()) {
 		/* The original library returns -1 after its absent-service timeout.
 		 * Preserve that result, rather than pretending LG NV is initialized.
 		 */
-		__android_log_print(ANDROID_LOG_INFO, "CitymanRIL",
-			"LG VSS NV service absent on Cityman; returning -1 without waiting");
+		__android_log_print(ANDROID_LOG_INFO, "TalkmanRIL",
+			"LG VSS NV service absent on Talkman; returning -1 without waiting");
 		return -1;
 	}
 	original = (init_fn)dlsym(RTLD_NEXT, "qcci_qmi_vs_nv_init");

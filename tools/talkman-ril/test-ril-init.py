@@ -12,7 +12,7 @@ def run(*args, **kwargs):
 
 def main():
     source = Path(__file__).resolve().parent
-    with tempfile.TemporaryDirectory(prefix="cityman-ril-init-test-") as temp:
+    with tempfile.TemporaryDirectory(prefix="talkman-ril-init-test-") as temp:
         work = Path(temp)
         (work / "include/android").mkdir(parents=True)
         (work / "include/sys").mkdir()
@@ -33,10 +33,8 @@ extern int qcci_qmi_vs_nv_init(void);
 int __system_property_get(const char *name, char *out)
 {
     const char *value = NULL;
-    if (!strcmp(name, "ro.boot.dtb_idx"))
-        value = getenv("CITYMAN_TEST_DTB_IDX");
-    else if (!strcmp(name, "ro.boot.hardware"))
-        value = getenv("CITYMAN_TEST_HARDWARE");
+    if (!strcmp(name, "ro.boot.hardware"))
+        value = getenv("TALKMAN_TEST_HARDWARE");
     if (!value || strlen(value) >= 92) {
         out[0] = 0;
         return 0;
@@ -53,44 +51,30 @@ int main(void) { printf("result=%d\n", qcci_qmi_vs_nv_init()); return 0; }
 ''')
         common = ("cc", "-Wall", "-Wextra", "-Werror")
         vendor = work / "libvss_nv_core.so"
-        shim = work / "libcityman_ril_init.so"
+        shim = work / "libtalkman_ril_init.so"
         driver = work / "driver"
-        soc = work / "soc_id"
         run(*common, "-shared", "-fPIC", str(work / "vendor.c"), "-o", str(vendor))
         run(*common, "-shared", "-fPIC", "-I", str(work / "include"),
-            f'-DCITYMAN_SOC_ID_PATH="{soc}"', str(source / "cityman-ril-init.c"),
+            str(source / "talkman-ril-init.c"),
             "-ldl", "-o", str(shim))
         run(*common, str(work / "driver.c"), "-Wl,--export-dynamic",
             "-L", str(work), "-lvss_nv_core", "-o", str(driver))
 
         cases = [
-            ("Cityman ROM hardware property is enough", None, None, True, -1, "cityman"),
-            ("other hardware property falls back to SoC check", "251\n", "1", True, 42, "talkman"),
-            ("Cityman preserves unavailable result", "207\n", "1", True, -1),
-            ("different SoC forwards vendor init", "251\n", "1", True, 42),
-            ("different DT index forwards", "207\n", "2", True, 42),
-            ("DT index matching is exact", "207\n", "10", True, 42),
-            ("missing boot property forwards", "207\n", None, True, 42),
-            ("malformed SoC forwards", "207 junk\n", "1", True, 42),
-            ("missing SoC file forwards", None, "1", True, 42),
-            ("not preloaded leaves vendor unchanged", "207\n", "1", False, 42),
+            ("Talkman hardware property returns unavailable", "talkman", True, -1),
+            ("other hardware forwards vendor init", "other", True, 42),
+            ("missing hardware property forwards", None, True, 42),
+            ("not preloaded leaves vendor unchanged", "talkman", False, 42),
         ]
-        for label, soc_value, index, preload, expected, *hardware in cases:
-            if soc_value is None:
-                soc.unlink(missing_ok=True)
-            else:
-                soc.write_text(soc_value)
+        for label, hardware, preload, expected in cases:
             env = os.environ.copy()
             env["LD_LIBRARY_PATH"] = str(work)
             env.pop("LD_PRELOAD", None)
-            env.pop("CITYMAN_TEST_DTB_IDX", None)
-            env.pop("CITYMAN_TEST_HARDWARE", None)
-            if hardware:
-                env["CITYMAN_TEST_HARDWARE"] = hardware[0]
+            env.pop("TALKMAN_TEST_HARDWARE", None)
+            if hardware is not None:
+                env["TALKMAN_TEST_HARDWARE"] = hardware
             if preload:
                 env["LD_PRELOAD"] = str(shim)
-            if index is not None:
-                env["CITYMAN_TEST_DTB_IDX"] = index
             output = run(str(driver), env=env).stdout
             assert f"result={expected}\n" in output, (label, output)
             assert ("vendor-called" in output) == (expected == 42), (label, output)

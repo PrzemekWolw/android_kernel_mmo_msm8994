@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * cityman-ims-profile: let Android bring up the IMS PDN on the Windows modem.
+ * talkman-ims-profile: let Android bring up the IMS PDN on the Windows modem.
  *
  * The Lumia MPSS ships a 3GPP data profile for the "ims" APN with PDP type
  * IPv4. Android asks for the IMS APN as IPv6 (or IPv4v6), and the vendor
@@ -12,7 +12,7 @@
  * which the lookup accepts for IPv4, IPv6 and IPv4v6 requests. It only writes
  * when the type differs, so the modem profile is changed once, not at every
  * boot. Nothing else in the profile is touched. It talks to qmuxd through
- * libqmi_cci like cityman-uim-bootstrap.
+ * libqmi_cci like talkman-uim-bootstrap.
  */
 #include <dlfcn.h>
 #include <stdint.h>
@@ -22,9 +22,9 @@
 #include <unistd.h>
 #include <android/log.h>
 
-#include "cityman-detect.h"
+#include "talkman-detect.h"
 
-#define TAG "CitymanIMS"
+#define TAG "TalkmanIMS"
 #define LOG(...)							\
 	do {								\
 		__android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__); \
@@ -147,8 +147,8 @@ int main(void)
 	const uint8_t *list;
 	int tries, ret = -1;
 
-	if (!is_cityman()) {
-		LOG("not a Cityman: nothing to do");
+	if (!is_talkman()) {
+		LOG("not a Talkman: nothing to do");
 		return 0;
 	}
 	cci = dlopen("/vendor/lib64/libqmi_cci.so", RTLD_NOW | RTLD_GLOBAL);

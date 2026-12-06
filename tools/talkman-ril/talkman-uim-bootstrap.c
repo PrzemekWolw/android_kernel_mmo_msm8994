@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * cityman-uim-bootstrap: finish the Windows modem's primary USIM start-up.
+ * talkman-uim-bootstrap: finish the Windows modem's primary USIM start-up.
  *
  * The Lumia MPSS leaves the USIM application DETECTED until a client opens
  * the primary GW provisioning session, and keeps it out of READY until the
@@ -31,9 +31,9 @@
 #include <unistd.h>
 #include <android/log.h>
 
-#include "cityman-detect.h"
+#include "talkman-detect.h"
 
-#define TAG "CitymanUIM"
+#define TAG "TalkmanUIM"
 #define LOG(...)							\
 	do {								\
 		__android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__); \
@@ -279,7 +279,7 @@ static int find_session_usim(const uint8_t *p, unsigned int n,
  */
 static unsigned int primary_slot(void)
 {
-	return cityman_property_is("persist.radio.msim.stackid_0", "1") ? 1 : 0;
+	return talkman_property_is("persist.radio.msim.stackid_0", "1") ? 1 : 0;
 }
 
 static int retry_due(struct retry *r, const char *what)
@@ -483,11 +483,11 @@ int main(int argc, char **argv)
 		return 2;
 	}
 
-	if (!is_cityman()) {
+	if (!is_talkman()) {
 		LOG("Unsupported device; no QMI changes");
 		return 1;
 	}
-	dual = cityman_property_is("persist.radio.multisim.config", "dsds");
+	dual = talkman_property_is("persist.radio.multisim.config", "dsds");
 	if (dual)
 		LOG("Dual SIM: GW sessions follow the modem stacks");
 

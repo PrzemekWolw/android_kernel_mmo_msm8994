@@ -18,7 +18,7 @@
 - Retain the installed #30 modem memory layout. The EFS/MBA relocation
   experiment booted, but LTE data subsequently worked on #30 without it. Its
   patch is archived locally; do not present relocation as required for RIL.
-- Android RIL sources and integration notes live in `tools/cityman-ril`. Preserve
+- Android RIL sources and integration notes live in `tools/talkman-ril`. Preserve
   qmuxd ownership of smdcntl0. The scoped msm8994 shim and UIM activation /
   Subscription OK reach SIM LOADED. `--activate-radio` retains NAS/DMS clients
   and enables the primary subscription only when Android has the radio online.

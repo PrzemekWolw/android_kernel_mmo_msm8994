@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host tests for the card status parser of cityman-uim-bootstrap.
+"""Host tests for the card status parser of talkman-uim-bootstrap.
 
 Builds the helper's source on the host with stub Android headers and checks
 find_usim() on synthetic QMI UIM card status TLVs. No device access."""
@@ -81,7 +81,7 @@ DRIVER = r'''
 #include <stdlib.h>
 #include <string.h>
 #define main helper_main
-#include "cityman-uim-bootstrap.c"
+#include "talkman-uim-bootstrap.c"
 #undef main
 int __android_log_print(int l, const char *t, const char *f, ...) { (void)l; (void)t; (void)f; return 0; }
 int __system_property_get(const char *k, char *v)
@@ -116,7 +116,7 @@ int main(int argc, char **argv)
 
 def main():
     source = Path(__file__).resolve().parent
-    with tempfile.TemporaryDirectory(prefix="cityman-uim-test-") as temp:
+    with tempfile.TemporaryDirectory(prefix="talkman-uim-test-") as temp:
         work = Path(temp)
         (work / "include/android").mkdir(parents=True)
         (work / "include/sys").mkdir()

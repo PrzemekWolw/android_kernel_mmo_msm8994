@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Split the verified signed Cityman Venus (video) ELF without modifying its contents.
+"""Split the verified signed Talkman ADSP ELF without modifying its contents.
 
-Download qcvss8994.mbn from Android4Lumia950/firmware-microsoft-cityman at
+Download qcadsp8994.mbn from Android4Lumia950/firmware-microsoft-talkman at
 f489e275f1d32656c00a289ba57917735edff3bd. Firmware is not included here.
 """
 import argparse
@@ -11,12 +11,12 @@ from pathlib import Path
 import struct
 
 
-SOURCE_SHA256 = "7db914db3d76f599926c2ce557046baa6b36615f28cc500c715b76c1a33b0182"
+SOURCE_SHA256 = "3e101699540296154c1ecaeb3effb7836649e47b72019e90faae341163ea835e"
 
 
 def split_image(image):
     if hashlib.sha256(image).hexdigest() != SOURCE_SHA256:
-        raise ValueError("input is not the verified Cityman qcvss8994.mbn")
+        raise ValueError("input is not the verified Talkman qcadsp8994.mbn")
     header = struct.unpack_from("<16sHHIIIIIHHHHHH", image)
     if image[:7] != b"\x7fELF\x01\x01\x01" or header[5] != 52 or header[9] != 32:
         raise ValueError("expected ELF32 little-endian program headers")
@@ -37,14 +37,14 @@ def split_image(image):
             raise ValueError("segment extends beyond input")
         payload = image[offset:offset + size]
         if size:
-            files[f"venus.b{index:02d}"] = payload
+            files[f"adsp.b{index:02d}"] = payload
         if (flags >> 24) & 7 == 2:
             hashes.append(payload)
     if len(hashes) != 1 or not hashes[0]:
         raise ValueError("expected one nonempty signed hash segment")
     # PIL expects the original ELF headers followed by the signed hash segment.
     # Preserve every program-header index, payload, address, flag and signature.
-    files["venus.mdt"] = image[:first[4]] + hashes[0]
+    files["adsp.mdt"] = image[:first[4]] + hashes[0]
     return files
 
 
@@ -66,7 +66,7 @@ def main():
         (args.output / "sha256sums.txt").write_text("".join(manifest))
     except OSError as error:
         parser.exit(1, f"error: {error}\n")
-    print(f"Wrote {len(files)} Venus files and sha256sums.txt to {args.output}")
+    print(f"Wrote {len(files)} ADSP files and sha256sums.txt to {args.output}")
 
 
 if __name__ == "__main__":

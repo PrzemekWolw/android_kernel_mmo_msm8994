@@ -7,24 +7,24 @@ compiler="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-li
 output_dir=${1:-"$source_dir/build"}
 mkdir -p -- "$output_dir"
 "$compiler" -Os -Wall -Wextra -Werror -fPIC -shared \
-  "$source_dir/cityman-ds-target.c" -ldl \
-  -Wl,-soname,libcityman_ds_target.so -o "$output_dir/libcityman_ds_target.so"
+  "$source_dir/talkman-ds-target.c" -ldl \
+  -Wl,-soname,libtalkman_ds_target.so -o "$output_dir/libtalkman_ds_target.so"
 "$compiler" -Os -Wall -Wextra -Werror -fPIC -shared \
-  "$source_dir/cityman-ril-init.c" -ldl -llog \
-  -Wl,-soname,libcityman_ril_init.so -o "$output_dir/libcityman_ril_init.so"
+  "$source_dir/talkman-ril-init.c" -ldl -llog \
+  -Wl,-soname,libtalkman_ril_init.so -o "$output_dir/libtalkman_ril_init.so"
 "$compiler" -Os -Wall -Wextra -Werror \
-  "$source_dir/cityman-uim-bootstrap.c" -ldl -llog \
-  -o "$output_dir/cityman-uim-bootstrap"
+  "$source_dir/talkman-uim-bootstrap.c" -ldl -llog \
+  -o "$output_dir/talkman-uim-bootstrap"
 "$compiler" -Os -Wall -Wextra -Werror \
-  "$source_dir/cityman-ims-profile.c" -ldl -llog \
-  -o "$output_dir/cityman-ims-profile"
+  "$source_dir/talkman-ims-profile.c" -ldl -llog \
+  -o "$output_dir/talkman-ims-profile"
 "$compiler" -Os -Wall -Wextra -Werror \
   "$source_dir/qmi-client-query.c" -ldl -o "$output_dir/qmi-client-query"
 "$compiler" -Os -Wall -Wextra -Werror \
   "$source_dir/qmi-ind-dump.c" -ldl -o "$output_dir/qmi-ind-dump"
-cp -- "$source_dir/cityman-uim-bootstrap.rc" "$output_dir/"
-cp -- "$source_dir/cityman-ims-profile.rc" "$output_dir/"
-sha256sum -- "$output_dir/libcityman_ds_target.so" \
-  "$output_dir/libcityman_ril_init.so" \
-  "$output_dir/cityman-uim-bootstrap" "$output_dir/cityman-ims-profile" \
+cp -- "$source_dir/talkman-uim-bootstrap.rc" "$output_dir/"
+cp -- "$source_dir/talkman-ims-profile.rc" "$output_dir/"
+sha256sum -- "$output_dir/libtalkman_ds_target.so" \
+  "$output_dir/libtalkman_ril_init.so" \
+  "$output_dir/talkman-uim-bootstrap" "$output_dir/talkman-ims-profile" \
   "$output_dir/qmi-client-query" "$output_dir/qmi-ind-dump"
